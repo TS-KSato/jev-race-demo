@@ -408,8 +408,14 @@ export function consistencyOf(stage3, stage4) {
   const front = results.filter(r => r.status === 'ok' && topKey(r.firstCorner)?.key === 'front').map(r => r.num).sort((a, b) => a - b);
   // STEP4 でその馬の答えがない（未実行・失敗）ときは、矛盾とはみなさない
   const conflict = leaderNum !== null && okNums.has(leaderNum) && !front.includes(leaderNum);
+  // ハナ予想の馬の STEP4 の first_corner（記録済みの答えから読むだけ。答えがなければ null で、推測で埋めない）
+  const fc = leaderNum !== null && okNums.has(leaderNum) ? results.find(r => r.num === leaderNum && r.status === 'ok').firstCorner : null;
+  const fp = fc?.probabilities?.find?.(x => x?.key === 'front')?.probability;
   return {
-    leader_vs_step4_front: { step3_leader: leaderNum, step3_probability: prob, step3_level: level, step4_front: front, conflict },
+    leader_vs_step4_front: { step3_leader: leaderNum, step3_probability: prob, step3_level: level, step4_front: front, conflict,
+      step4_front_probability_of_leader: isNum(fp) ? fp : null,
+      step4_leader_first_corner_level: fc?.level ?? null,
+      step4_leader_first_corner_selected: fc?.choice ?? null },
     step4_front_count: front.length,
   };
 }

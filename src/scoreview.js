@@ -206,11 +206,19 @@ export function strataHtml(scoring) {
 
 /* ---------- 全体 ---------- */
 /* 段階間の照合（STEP3 のハナの想定と STEP4 の first_corner）。Jev の答えは変えない */
+/* ハナ予想の馬の、STEP4 での先頭の確率・振り分け・答えを並べるだけ（判定はしない）。値のない古い記録は「—」 */
+const num2 = v => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(2) : '—');
+export function leaderStep4Text(L) {
+  const lead = L?.step3_leader != null ? `${L.step3_leader}番（確率 ${num2(L.step3_probability)}）` : '—';
+  const p = L?.step4_front_probability_of_leader, lv = L?.step4_leader_first_corner_level, sel = L?.step4_leader_first_corner_selected;
+  const prob = typeof p === 'number' ? `${num2(p)}（${lv ? level(lv) : '—'}）` : '—';
+  return `STEP3のハナ予想 ${lead}／STEP4での先頭確率 ${prob}／STEP4の答え ${sel ? zone(sel) : '—'}`;
+}
 export function consistencyHtml(consistency) {
   const L = consistency?.leader_vs_step4_front;
   if (!L) return '';
   const msg = L.conflict ? `<div class="warn">STEP3 の想定（${esc(L.step3_leader)}番）と STEP4 の答えが一致しません</div>` : '';
-  return `<div class="lbl">段階間の照合</div>${msg}<p class="desc">${esc(consistencyText(consistency))}</p>`;
+  return `<div class="lbl">段階間の照合</div>${msg}<p class="desc">${esc(consistencyText(consistency))}</p><p class="desc">${esc(leaderStep4Text(L))}</p>`;
 }
 export function scoreHtml(scoring, { stage3 = null, result = null, consistency = null } = {}) {
   if (!scoring) return '';
