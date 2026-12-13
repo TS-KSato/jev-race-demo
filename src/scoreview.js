@@ -1,6 +1,6 @@
 /*
  * 採点の表示用の組み立て。HTML の文字列と整形だけを作り、DOM・ネットワーク・保存領域には触れない。
- * 入力：scoreRace の返り値（scoring@3。@2 も表示できる）、記録の stage3、parseResult の返り値（着順と馬名のため）。
+ * 入力：scoreRace の返り値（scoring@4。@2・@3 も表示できる）、記録の stage3、parseResult の返り値（着順と馬名のため）。
  */
 import { levelLabel, consistencyText, zoneCountsText, deviateText } from './score.js';
 import { formatFirst3f } from './util.js';
@@ -176,6 +176,16 @@ function strataTable(title, rows) {
   for (const r of rows) h += `<tr><td>${esc(r.label)}</td><td>${esc(r.horses)}</td><td>${esc(r.items)}</td><td>${formatRate(...r.jev)}</td><td>${formatRate(...r.largest)}</td><td>${formatRate(...r.jevLast)}</td><td>${formatRate(...r.lastRun)}</td></tr>`;
   return h + '</tbody></table></div>';
 }
+/* Jev が答えた区分別（scoring@4 から。@2・@3 の記録にはないので「—」） */
+export const FEW_ROWS = 10;
+function predictedZoneTable(Z) {
+  const rows = ZONE_KEYS.map(k => {
+    const g = Z?.[k];
+    if (!g) return `<tr><td>${zone(k)}</td><td>—</td><td>—</td><td>—</td></tr>`;
+    return `<tr><td>${zone(k)}${g.items < FEW_ROWS ? ' <span class="muted">参考値</span>' : ''}</td><td>${esc(g.items)}</td><td>${formatRate(g.jev_correct, g.items)}</td><td>${formatRate(g.always_largest_correct, g.items)}</td></tr>`;
+  }).join('');
+  return '<div class="lbl">Jev が答えた区分別</div><div class="tbl"><table><thead><tr><th>Jevの答え</th><th>項目数</th><th>Jevの正解</th><th>常に最頻区分の正解</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
 export function strataHtml(scoring) {
   const X = scoring?.strata;
   if (!X) return '';
@@ -190,6 +200,7 @@ export function strataHtml(scoring) {
   if (K) h += '<div class="lbl">前走の通過順の個数別</div><div class="tbl"><table><thead><tr><th>層</th><th>項目数</th><th>Jev の正解</th><th>前走の区分の正解</th></tr></thead><tbody>'
     + [['4', '4個'], ['3-', '3個以下'], ['unknown', '不明']].map(([k, l]) => { const g = K[k] ?? { items: 0, jev_correct: 0, last_run_correct: 0 }; return `<tr><td>${l}</td><td>${esc(g.items)}</td><td>${formatRate(g.jev_correct, g.items)}</td><td>${formatRate(g.last_run_correct, g.items)}</td></tr>`; }).join('')
     + '</tbody></table></div>';
+  h += predictedZoneTable(X.by_predicted_zone);
   return h + `<p class="desc">${esc(NOTE_STRATA)}</p><p class="desc">契約：${label(scoring.contracts?.outlook)} / ${label(scoring.contracts?.position)}</p>`;
 }
 

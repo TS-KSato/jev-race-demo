@@ -5,7 +5,7 @@
  *   s3: null | {parsed, meta{method,at,request?{state,questions}}, state, overrides, error?}   s3Error: null | {kind,message,at}
  *   s4: null | {results, usedOutlook, usedOverridden, aborted, cancelled, states{馬番:state}}
  *   result（任意）: parseResult の返り値（race-result@1。警告を含む。結果ページの本文は含まない）
- *   scoring（任意）: scoreRace の返り値（scoring@3。@2 の記録も読める）   scoredAt（任意）: 採点した日時
+ *   scoring（任意）: scoreRace の返り値（scoring@4。@2・@3 の記録も読める）   scoredAt（任意）: 採点した日時
  */
 import { describeAnswer, outlookFromAnswers, levelLabel, consistencyOf, consistencyText, zoneCountsText, deviateText } from './score.js';
 import { zoneRanges } from './derive.js';

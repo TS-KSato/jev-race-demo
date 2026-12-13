@@ -140,7 +140,7 @@ export function outlookFromValues({ leader, battle, pace } = {}) {
 }
 
 /* ---------- 結果と判定を照らす採点（scoring@1）。画面・記録には触れない ---------- */
-export const SCORING_SCHEMA = 'scoring@3';
+export const SCORING_SCHEMA = 'scoring@4';
 
 /* 区分の順序（先頭→後方）とキー・表示名の対応は derive.js の zoneRanges から取る（十分な頭数なら4区分すべてが出る） */
 const ZONES = zoneRanges(18);
@@ -247,6 +247,7 @@ export const STRATA_DEFINITIONS = {
   run_count: '実質走数＝取消・除外を除いた過去走の数（facts.ranCount。なければ past から数える）。0〜2 は「0-2」、3 は「3」、4 以上は「4+」',
   variety: '通過順のばらつき＝そのコーナーの区分がある過去走を集め、3走未満は「na」、区分が1種類だけは「same」、2種類以上は「varied」。コーナー別に定義する。層ごとの馬の数は first_corner の層で数える',
   last_run_corner_count: '前走の通過順の個数。コーナー別に、前走の区分に使った過去走の通過順の数。4個は「4」、3個以下は「3-」、前走の区分がなければ「unknown」',
+  predicted_zone: 'Jev が答えた区分＝scored の項目を、予測の区分（front・forward・mid・rear）ごとに集める。first_corner と last_corner を合算する。always_largest_correct は、同じ項目で実際の区分が常に最頻区分（baselines.always_largest.zone）と一致した数',
 };
 const ranCountOf = h => (Number.isInteger(h?.facts?.ranCount) ? h.facts.ranCount : (h?.past ?? []).filter(p => !didNotRun(p)).length);
 const runCountStratum = n => (n <= 2 ? '0-2' : n === 3 ? '3' : '4+');
@@ -265,6 +266,7 @@ function computeStrata(targets, horses, nEntry) {
   const byRun = { '0-2': emptyStratum(), '3': emptyStratum(), '4+': emptyStratum() };
   const byVar = { same: emptyStratum(), varied: emptyStratum(), na: emptyStratum() };
   const byCount = { '4': emptyCountStratum(), '3-': emptyCountStratum(), unknown: emptyCountStratum() };
+  const byZone = Object.fromEntries(ZONE_KEYS.map(k => [k, { items: 0, jev_correct: 0, always_largest_correct: 0 }]));
   for (const h of targets) {
     byRun[runCountStratum(ranCountOf(h))].horses++;
     byVar[varietyStratum(h, 'first_corner')].horses++;
@@ -284,6 +286,10 @@ function computeStrata(targets, horses, nEntry) {
           if (lr === item.actual) S.with_last_run.last_run_correct++;
         }
       }
+      const Z = byZone[item.predicted];
+      Z.items++;
+      if (item.correct) Z.jev_correct++;
+      if (largest === item.actual) Z.always_largest_correct++;
       const K = byCount[cornerCountStratum(h, c)];
       K.items++;
       if (item.correct) K.jev_correct++;
@@ -295,7 +301,7 @@ function computeStrata(targets, horses, nEntry) {
       }
     }
   }
-  return { definitions: { ...STRATA_DEFINITIONS }, agreement, by_run_count: byRun, by_variety: byVar, by_last_run_corner_count: byCount };
+  return { definitions: { ...STRATA_DEFINITIONS }, agreement, by_run_count: byRun, by_variety: byVar, by_last_run_corner_count: byCount, by_predicted_zone: byZone };
 }
 
 export function scoreRace({ entry, stage3 = null, stage4 = null, result } = {}) {

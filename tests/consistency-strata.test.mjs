@@ -58,7 +58,7 @@ const entry = () => ({ race: { date: '2031-11-02', venue: '東京', raceNo: 11, 
 
 test('前走の通過順の個数別：手計算と一致する', () => {
   const r = scoreRace({ entry: entry(), stage3: lead('h02'), stage4: stage4(), result });
-  assert.equal(r.schema, 'scoring@3');
+  assert.equal(r.schema, 'scoring@4');
   // 3個以下：1f○/前○ 1l×/前× 2f○/前○ 2l○/前○ 6f○/前○ ／ 4個：4f○/前○ 4l○/前○ 5f×/前× 5l○/前○ 6l×/前○ ／ 不明：7f× 7l○
   assert.deepStrictEqual(r.strata.by_last_run_corner_count, {
     '4': { items: 5, jev_correct: 3, last_run_correct: 4 },
