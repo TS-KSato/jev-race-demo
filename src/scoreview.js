@@ -1,6 +1,6 @@
 /*
  * 採点の表示用の組み立て。HTML の文字列と整形だけを作り、DOM・ネットワーク・保存領域には触れない。
- * 入力：scoreRace の返り値（scoring@3。@2 も表示できる）、記録の stage3、parseResult の返り値（着順と馬名のため）。
+ * 入力：scoreRace の返り値（scoring@4。@2・@3 も表示できる）、記録の stage3、parseResult の返り値（着順と馬名のため）。
  */
 import { levelLabel, consistencyText, zoneCountsText, deviateText } from './score.js';
 import { formatFirst3f } from './util.js';
@@ -176,6 +176,16 @@ function strataTable(title, rows) {
   for (const r of rows) h += `<tr><td>${esc(r.label)}</td><td>${esc(r.horses)}</td><td>${esc(r.items)}</td><td>${formatRate(...r.jev)}</td><td>${formatRate(...r.largest)}</td><td>${formatRate(...r.jevLast)}</td><td>${formatRate(...r.lastRun)}</td></tr>`;
   return h + '</tbody></table></div>';
 }
+/* Jev が答えた区分別（scoring@4 から。@2・@3 の記録にはないので「—」） */
+export const FEW_ROWS = 10;
+function predictedZoneTable(Z) {
+  const rows = ZONE_KEYS.map(k => {
+    const g = Z?.[k];
+    if (!g) return `<tr><td>${zone(k)}</td><td>—</td><td>—</td><td>—</td></tr>`;
+    return `<tr><td>${zone(k)}${g.items < FEW_ROWS ? ' <span class="muted">参考値</span>' : ''}</td><td>${esc(g.items)}</td><td>${formatRate(g.jev_correct, g.items)}</td><td>${formatRate(g.always_largest_correct, g.items)}</td></tr>`;
+  }).join('');
+  return '<div class="lbl">Jev が答えた区分別</div><div class="tbl"><table><thead><tr><th>Jevの答え</th><th>項目数</th><th>Jevの正解</th><th>常に最頻区分の正解</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
 export function strataHtml(scoring) {
   const X = scoring?.strata;
   if (!X) return '';
@@ -190,16 +200,25 @@ export function strataHtml(scoring) {
   if (K) h += '<div class="lbl">前走の通過順の個数別</div><div class="tbl"><table><thead><tr><th>層</th><th>項目数</th><th>Jev の正解</th><th>前走の区分の正解</th></tr></thead><tbody>'
     + [['4', '4個'], ['3-', '3個以下'], ['unknown', '不明']].map(([k, l]) => { const g = K[k] ?? { items: 0, jev_correct: 0, last_run_correct: 0 }; return `<tr><td>${l}</td><td>${esc(g.items)}</td><td>${formatRate(g.jev_correct, g.items)}</td><td>${formatRate(g.last_run_correct, g.items)}</td></tr>`; }).join('')
     + '</tbody></table></div>';
+  h += predictedZoneTable(X.by_predicted_zone);
   return h + `<p class="desc">${esc(NOTE_STRATA)}</p><p class="desc">契約：${label(scoring.contracts?.outlook)} / ${label(scoring.contracts?.position)}</p>`;
 }
 
 /* ---------- 全体 ---------- */
 /* 段階間の照合（STEP3 のハナの想定と STEP4 の first_corner）。Jev の答えは変えない */
+/* ハナ予想の馬の、STEP4 での先頭の確率・振り分け・答えを並べるだけ（判定はしない）。値のない古い記録は「—」 */
+const num2 = v => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(2) : '—');
+export function leaderStep4Text(L) {
+  const lead = L?.step3_leader != null ? `${L.step3_leader}番（確率 ${num2(L.step3_probability)}）` : '—';
+  const p = L?.step4_front_probability_of_leader, lv = L?.step4_leader_first_corner_level, sel = L?.step4_leader_first_corner_selected;
+  const prob = typeof p === 'number' ? `${num2(p)}（${lv ? level(lv) : '—'}）` : '—';
+  return `STEP3のハナ予想 ${lead}／STEP4での先頭確率 ${prob}／STEP4の答え ${sel ? zone(sel) : '—'}`;
+}
 export function consistencyHtml(consistency) {
   const L = consistency?.leader_vs_step4_front;
   if (!L) return '';
   const msg = L.conflict ? `<div class="warn">STEP3 の想定（${esc(L.step3_leader)}番）と STEP4 の答えが一致しません</div>` : '';
-  return `<div class="lbl">段階間の照合</div>${msg}<p class="desc">${esc(consistencyText(consistency))}</p>`;
+  return `<div class="lbl">段階間の照合</div>${msg}<p class="desc">${esc(consistencyText(consistency))}</p><p class="desc">${esc(leaderStep4Text(L))}</p>`;
 }
 export function scoreHtml(scoring, { stage3 = null, result = null, consistency = null } = {}) {
   if (!scoring) return '';

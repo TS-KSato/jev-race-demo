@@ -308,7 +308,7 @@ test('buildRecord：結果と採点を渡すと result・scoring・scoredAt が�
   const rec = await buildRecord(ctx({ result, scoring, scoredAt: NOW }));
   assert.equal(rec.result.schema, 'race-result@1');
   assert.deepEqual(rec.result.warnings, result.warnings);
-  assert.equal(rec.scoring.schema, 'scoring@3');
+  assert.equal(rec.scoring.schema, 'scoring@4');
   assert.equal(rec.scoredAt, rec.createdAt);
   assert.equal((await buildRecord(ctx({ result, scoring, scoredAt: new Date(NOW.getTime() + 60000) }))).scoredAt.slice(14, 16), '21');
   assert.equal(rec.schema, 'jev-demo-record@2');

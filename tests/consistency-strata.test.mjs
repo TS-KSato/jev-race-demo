@@ -15,7 +15,8 @@ const s4 = firsts => ({ contract: 'horse-position@3', results: Object.entries(fi
 
 test('STEP3 が3番を先頭とし、STEP4 のどの馬も front と答えない → conflict true', () => {
   const c = consistencyOf(lead('h03'), s4({ 1: 'forward', 3: 'mid', 5: 'rear' }));
-  assert.deepStrictEqual(c, { leader_vs_step4_front: { step3_leader: 3, step3_probability: 0.55, step3_level: 'middle', step4_front: [], conflict: true }, step4_front_count: 0 });
+  assert.deepStrictEqual(c, { leader_vs_step4_front: { step3_leader: 3, step3_probability: 0.55, step3_level: 'middle', step4_front: [], conflict: true,
+    step4_front_probability_of_leader: 0.1, step4_leader_first_corner_level: 'high', step4_leader_first_corner_selected: 'mid' }, step4_front_count: 0 });
   assert.equal(consistencyText(c), 'STEP3 の想定（3番）と STEP4 の答えが一致しません（STEP4 で first_corner が先頭：なし）');
   assert.ok(consistencyHtml(c).includes('STEP3 の想定（3番）と STEP4 の答えが一致しません'));
 });
@@ -30,7 +31,8 @@ test('STEP4 が3番を front と答える → conflict false', () => {
 
 test('STEP3 が unclear → step3_leader null、conflict false', () => {
   const c = consistencyOf(lead('unclear'), s4({ 1: 'front' }));
-  assert.deepStrictEqual(c.leader_vs_step4_front, { step3_leader: null, step3_probability: null, step3_level: null, step4_front: [1], conflict: false });
+  assert.deepStrictEqual(c.leader_vs_step4_front, { step3_leader: null, step3_probability: null, step3_level: null, step4_front: [1], conflict: false,
+    step4_front_probability_of_leader: null, step4_leader_first_corner_level: null, step4_leader_first_corner_selected: null });
 });
 
 test('STEP4 が未実行、またはその馬の答えがないときは矛盾とみなさない', () => {
@@ -58,7 +60,7 @@ const entry = () => ({ race: { date: '2031-11-02', venue: '東京', raceNo: 11, 
 
 test('前走の通過順の個数別：手計算と一致する', () => {
   const r = scoreRace({ entry: entry(), stage3: lead('h02'), stage4: stage4(), result });
-  assert.equal(r.schema, 'scoring@3');
+  assert.equal(r.schema, 'scoring@4');
   // 3個以下：1f○/前○ 1l×/前× 2f○/前○ 2l○/前○ 6f○/前○ ／ 4個：4f○/前○ 4l○/前○ 5f×/前× 5l○/前○ 6l×/前○ ／ 不明：7f× 7l○
   assert.deepStrictEqual(r.strata.by_last_run_corner_count, {
     '4': { items: 5, jev_correct: 3, last_run_correct: 4 },
